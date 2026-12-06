@@ -1,0 +1,5 @@
+/artifacts/
+/reports.db*
+/submissions.db*
+*.exe
+

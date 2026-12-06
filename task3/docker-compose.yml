@@ -1,0 +1,49 @@
+services:
+  gateway:
+    build:
+      context: .
+      dockerfile: deploy/gateway.Dockerfile
+    ports:
+      - "8080:8080"
+    environment:
+      STORE_URL: http://store:8080
+      ANALYZE_URL: http://analyze:8080
+      SUBMISSION_DB: /data/submissions.db
+    volumes:
+      - submissions:/data
+    depends_on:
+      store:
+        condition: service_healthy
+
+  store:
+    build:
+      context: .
+      dockerfile: deploy/store.Dockerfile
+    environment:
+      STORE_DIR: /data/artifacts
+    volumes:
+      - artifacts:/data
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://127.0.0.1:8080/health"]
+      interval: 3s
+      timeout: 2s
+      retries: 10
+  analyze:
+    build:
+      context: .
+      dockerfile: deploy/analyze.Dockerfile
+    environment:
+      STORE_URL: http://store:8080
+      REPORT_DB: /data/reports.db
+    volumes:
+      - reports:/data
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://127.0.0.1:8080/health"]
+      interval: 3s
+      timeout: 2s
+      retries: 10
+volumes:
+  artifacts:
+  reports:
+  submissions:
+

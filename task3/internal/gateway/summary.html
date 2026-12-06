@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{if .}}{{.Assignment}} — {{end}}Журнал сдач | ВышBuild</title>
+  <style>
+    body { margin: 20px; color: #242424; background: white; font: 15px/1.45 Arial, sans-serif; }
+    main { max-width: 1050px; }
+    h1 { margin: 0 0 18px; font-size: 22px; }
+    form { display: flex; flex-wrap: wrap; align-items: center; gap: 7px; }
+    input, button { font: inherit; padding: 2px 6px; }
+    input { width: 12em; max-width: 100%; }
+    .sheet { overflow-x: auto; margin-top: 20px; }
+    table { border-collapse: collapse; width: 100%; }
+    caption { text-align: left; font-weight: bold; padding-bottom: 6px; overflow-wrap: anywhere; }
+    th, td { padding: 5px 8px; border: 1px solid #c8c8c8; text-align: left; vertical-align: top; }
+    th { background: #f0f0f0; }
+    time { white-space: nowrap; }
+    .failed { color: #983022; }
+    .total { margin-top: 7px; font-size: 14px; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>ВышBuild — журнал сдач</h1>
+    <form action="/" method="get">
+      <label for="assignment">Задание</label>
+      <input id="assignment" name="assignment_id" required placeholder="ДЗ-1" {{with .}}value="{{.Assignment}}"{{end}}>
+      <button type="submit">Показать</button>
+    </form>
+    {{with .}}
+    {{if .Offline}}<p>Сервис анализа недоступен. Показаны сохранённые в журнале сдачи.</p>{{end}}
+    {{if .Reports}}
+    <div class="sheet">
+      <table>
+        <caption>Сдачи по заданию {{.Assignment}}</caption>
+        <thead>
+          <tr><th>Студент</th><th>Дата и время (UTC)</th><th>Файл</th><th>Результат</th><th>Комментарий проверки</th></tr>
+        </thead>
+        <tbody>
+          {{range .Reports}}
+          <tr>
+            <td>{{.Student}}</td>
+            <td><time datetime="{{.Created.Format "2006-01-02T15:04:05Z07:00"}}">{{.Created.Format "02.01.2006 15:04"}}</time></td>
+            <td><a href="/submissions/{{.ID}}/report">{{.Name}}</a></td>
+            <td>{{if eq .Status "pending"}}Проверка не завершена{{else if .Success}}Пройдена{{else}}<span class="failed">Не пройдена</span>{{end}}</td>
+            <td>{{.Details}}</td>
+          </tr>
+          {{end}}
+        </tbody>
+      </table>
+    </div>
+    <p class="total">Всего сдач: {{.Total}}. Прошли проверку: {{.Passed}}. Не прошли: {{.Failed}}. Не завершены: {{.Pending}}.</p>
+    {{else}}
+    <p>По заданию {{.Assignment}} пока нет сдач.</p>
+    {{end}}
+    {{end}}
+  </main>
+</body>
+</html>
