@@ -1,0 +1,77 @@
+x-service: &service
+  restart: on-failure
+  depends_on:
+    postgres:
+      condition: service_healthy
+    rabbit:
+      condition: service_started
+  healthcheck:
+    test: ["CMD", "/server", "check"]
+    interval: 3s
+    timeout: 2s
+    retries: 20
+
+services:
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_PASSWORD: local_admin
+    volumes:
+      - data:/var/lib/postgresql/data
+      - ./migrations:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "postgres"]
+      interval: 3s
+      timeout: 2s
+      retries: 20
+
+  rabbit:
+    image: rabbitmq:4.2-management-alpine
+    hostname: rabbit
+    environment:
+      RABBITMQ_DEFAULT_USER: market
+      RABBITMQ_DEFAULT_PASS: local_market
+    volumes:
+      - messages:/var/lib/rabbitmq
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 10s
+      timeout: 6s
+      retries: 10
+
+  orders:
+    <<: *service
+    build:
+      context: .
+      args:
+        SERVICE: orders
+    environment:
+      DATABASE_URL: postgres://orders:local_orders@postgres/orders_db?sslmode=disable
+      RABBIT_URL: amqp://market:local_market@rabbit:5672/
+
+  payments:
+    <<: *service
+    build:
+      context: .
+      args:
+        SERVICE: payments
+    environment:
+      DATABASE_URL: postgres://payments:local_payments@postgres/payments_db?sslmode=disable
+      RABBIT_URL: amqp://market:local_market@rabbit:5672/
+
+  gateway:
+    build:
+      context: .
+      args:
+        SERVICE: gateway
+    ports:
+      - "127.0.0.1:8080:8080"
+    depends_on:
+      orders:
+        condition: service_healthy
+      payments:
+        condition: service_healthy
+
+volumes:
+  data:
+  messages:
